@@ -1,0 +1,39 @@
+{
+    "embedding_model": "sentence-transformers/all-mpnet-base-v2",
+    "finetuning_enabled": false,
+    "model_selection": {
+        "LogisticRegression": {
+            "accuracy": 0.7588884348181447,
+            "precision_macro": 0.7528449139586474,
+            "recall_macro": 0.8003945136855467,
+            "f1_macro": 0.7602052208892652,
+            "roc_auc_ovr": 0.9951848107917463,
+            "log_loss": 1.5554950567607264
+        },
+        "LinearSVC": {
+            "accuracy": 0.8156926849203106,
+            "precision_macro": 0.801066183350863,
+            "recall_macro": 0.8329083524365558,
+            "f1_macro": 0.807480249578937,
+            "roc_auc_ovr": null,
+            "log_loss": null
+        },
+        "RandomForest": {
+            "accuracy": 0.5373927257866775,
+            "precision_macro": 0.5057547884410744,
+            "recall_macro": 0.5511472378028045,
+            "f1_macro": 0.49968277383317344,
+            "roc_auc_ovr": 0.9672770053314912,
+            "log_loss": 3.300835926220006
+        }
+    },
+    "best_model_name": "LinearSVC",
+    "test_metrics": {
+        "accuracy": 0.8120147118921128,
+        "precision_macro": 0.7930626642832392,
+        "recall_macro": 0.8185116456097873,
+        "f1_macro": 0.7950449964200853,
+        "roc_auc_ovr": null,
+        "log_loss": null
+    }
+}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Классификатор профессий</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 16px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            margin-bottom: 16px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 4px;
+            background: #f3f4f6;
+            border-radius: 8px;
+        }
+
+        .mode-option {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: transparent;
+            border: 2px solid transparent;
+        }
+
+        .mode-option.active {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+
+        .mode-option:not(.active) {
+            color: #6b7280;
+        }
+
+        .mode-option:not(.active):hover {
+            background: #e5e7eb;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #d0d0d0;
+            font-size: 14px;
+            box-sizing: border-box;
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        button:disabled {
+            background: #9ca3af;
+            cursor: default;
+        }
+
+        .result {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            font-size: 14px;
+        }
+
+        .result strong {
+            font-size: 16px;
+        }
+
+        .error {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 14px;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #4b5563;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Классификатор профессий</h1>
+
+    <div class="card">
+        <div class="mode-selector">
+            <div class="mode-option active" data-mode="employer" id="modeEmployer">Работодатель</div>
+            <div class="mode-option" data-mode="employee" id="modeEmployee">Работник</div>
+        </div>
+        <p id="descriptionText">
+            Введите описание требований к кандидату. Модель подберет подходящие профессии.
+        </p>
+        <p class="hint" id="exampleText">
+            Пример:<br />
+            <em>
+                "Нужен человек, который умеет писать сложные SQL-запросы, работать с MongoDB, строить ETL-пайплайны и
+                аналитические отчеты."
+            </em>
+        </p>
+    </div>
+
+    <div class="card">
+        <form id="form">
+            <div style="margin-bottom: 12px;">
+                <label for="text" id="labelText">Требования к кандидату / описание вакансии</label>
+                <textarea id="text" required
+                    placeholder="Опишите навыки и обязанности, которые вы ожидаете от кандидата..."></textarea>
+            </div>
+
+            <button type="submit" id="submitBtn">Подобрать профессии</button>
+        </form>
+
+        <div id="result" class="result" style="display:none;"></div>
+        <div id="error" class="error" style="display:none;"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById("form");
+        const textEl = document.getElementById("text");
+        const resultEl = document.getElementById("result");
+        const errorEl = document.getElementById("error");
+        const submitBtn = document.getElementById("submitBtn");
+        const modeEmployer = document.getElementById("modeEmployer");
+        const modeEmployee = document.getElementById("modeEmployee");
+        const descriptionText = document.getElementById("descriptionText");
+        const exampleText = document.getElementById("exampleText");
+        const labelText = document.getElementById("labelText");
+        const textarea = document.getElementById("text");
+
+        let currentMode = "employer";
+
+        // Тексты для разных режимов
+        const texts = {
+            employer: {
+                description: "Введите описание требований к кандидату. Модель подберет подходящие профессии.",
+                example: "Пример:<br/><em>\"Нужен человек, который умеет писать сложные SQL-запросы, работать с MongoDB, строить ETL-пайплайны и аналитические отчеты.\"</em>",
+                label: "Требования к кандидату / описание вакансии",
+                placeholder: "Опишите навыки и обязанности, которые вы ожидаете от кандидата...",
+                button: "Подобрать профессии",
+                buttonAnalyzing: "Анализирую..."
+            },
+            employee: {
+                description: "Введите описание ваших навыков и опыта. Модель подберет подходящие должности.",
+                example: "Пример:<br/><em>\"Умею писать сложные SQL-запросы, работаю с MongoDB, строю ETL-пайплайны и аналитические отчеты. Имею опыт работы с Python и pandas.\"</em>",
+                label: "Ваши навыки и опыт",
+                placeholder: "Опишите свои навыки, опыт работы и умения...",
+                button: "Подобрать должности",
+                buttonAnalyzing: "Анализирую..."
+            }
+        };
+
+        function updateUI(mode) {
+            currentMode = mode;
+            const t = texts[mode];
+
+            descriptionText.innerHTML = t.description;
+            exampleText.innerHTML = t.example;
+            labelText.textContent = t.label;
+            textarea.placeholder = t.placeholder;
+            submitBtn.textContent = t.button;
+
+            // Обновляем активный режим
+            modeEmployer.classList.toggle("active", mode === "employer");
+            modeEmployee.classList.toggle("active", mode === "employee");
+        }
+
+        // Обработчики переключения режима
+        modeEmployer.addEventListener("click", () => updateUI("employer"));
+        modeEmployee.addEventListener("click", () => updateUI("employee"));
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const text = textEl.value.trim();
+            if (!text) return;
+
+            resultEl.style.display = "none";
+            errorEl.style.display = "none";
+            submitBtn.disabled = true;
+            submitBtn.textContent = texts[currentMode].buttonAnalyzing;
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Ошибка ответа сервера");
+                }
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                resultEl.innerHTML = "";
+
+                const titleDiv = document.createElement("div");
+                const modeText = currentMode === "employer" ? "Подходящая профессия" : "Подходящая должность";
+                titleDiv.innerHTML = modeText + ": <strong>" + (data.predicted_title || "—") + "</strong>";
+                resultEl.appendChild(titleDiv);
+
+                if (data.confidence !== undefined) {
+                    const confDiv = document.createElement("div");
+                    confDiv.textContent = "Уверенность: " + (data.confidence * 100).toFixed(1) + "%";
+                    resultEl.appendChild(confDiv);
+                }
+
+                if (Array.isArray(data.top_predictions)) {
+                    const listTitle = document.createElement("div");
+                    listTitle.style.marginTop = "8px";
+                    listTitle.textContent = "Топ подходящих вариантов:";
+                    resultEl.appendChild(listTitle);
+
+                    const ul = document.createElement("ul");
+                    data.top_predictions.forEach(item => {
+                        const li = document.createElement("li");
+                        li.textContent = item.title + " (" + (item.probability * 100).toFixed(1) + "%)";
+                        ul.appendChild(li);
+                    });
+                    resultEl.appendChild(ul);
+                }
+
+                resultEl.style.display = "block";
+            } catch (err) {
+                console.error(err);
+                errorEl.textContent = "Ошибка при вызове API: " + err.message;
+                errorEl.style.display = "block";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = texts[currentMode].button;
+            }
+        });
+    </script>
+</body>
+
+</html>
